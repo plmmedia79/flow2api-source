@@ -1,0 +1,1960 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Management Console - Flow2API</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @keyframes slide-up{from{transform:translateY(100%);opacity:0}to{transform:translateY(0);opacity:1}}
+        .animate-slide-up{animation:slide-up .3s ease-out}
+        .tab-btn{transition:all .2s ease}
+    </style>
+    <script>
+        tailwind.config={theme:{extend:{colors:{border:"hsl(0 0% 89%)",input:"hsl(0 0% 89%)",ring:"hsl(0 0% 3.9%)",background:"hsl(0 0% 100%)",foreground:"hsl(0 0% 3.9%)",primary:{DEFAULT:"hsl(0 0% 9%)",foreground:"hsl(0 0% 98%)"},secondary:{DEFAULT:"hsl(0 0% 96.1%)",foreground:"hsl(0 0% 9%)"},muted:{DEFAULT:"hsl(0 0% 96.1%)",foreground:"hsl(0 0% 45.1%)"},destructive:{DEFAULT:"hsl(0 84.2% 60.2%)",foreground:"hsl(0 0% 98%)"}}}}}
+    </script>
+</head>
+<body class="h-full bg-background text-foreground antialiased">
+    <!-- Navigation -->
+    <header class="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur">
+        <div class="mx-auto flex h-14 max-w-7xl items-center px-6">
+            <div class="mr-4 flex items-baseline gap-3">
+                <span class="font-bold text-xl">Flow2API</span>
+            </div>
+            <div class="flex flex-1 items-center justify-end gap-3">
+                <!-- Language Switcher -->
+                <select id="langSwitcher" onchange="switchLanguage(this.value)" class="text-xs border border-input rounded px-2 py-1 bg-background">
+                    <option value="en">English</option>
+                    <option value="vi">Tiếng Việt</option>
+                </select>
+                <a href="https://github.com/TheSmallHanCat/flow2api" target="_blank" class="inline-flex items-center justify-center text-xs transition-colors hover:bg-accent hover:text-accent-foreground h-7 px-2.5" title="GitHub">
+                    <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
+                    </svg>
+                </a>
+                <button onclick="logout()" class="inline-flex items-center justify-center text-xs transition-colors hover:bg-accent hover:text-accent-foreground h-7 px-2.5 gap-1">
+                    <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                        <polyline points="16 17 21 12 16 7"/>
+                        <line x1="21" y1="12" x2="9" y2="12"/>
+                    </svg>
+                    <span data-i18n="logout">Logout</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="mx-auto max-w-7xl px-6 py-6">
+        <!-- Tab Navigation -->
+        <div class="border-b border-border mb-6">
+            <nav class="flex space-x-8">
+                <button onclick="switchTab('tokens')" id="tabTokens" class="tab-btn border-b-2 border-primary text-sm font-medium py-3 px-1" data-i18n="tokenManagement">Token Management</button>
+                <button onclick="switchTab('settings')" id="tabSettings" class="tab-btn border-b-2 border-transparent text-sm font-medium py-3 px-1" data-i18n="systemSettings">System Settings</button>
+                <button onclick="switchTab('logs')" id="tabLogs" class="tab-btn border-b-2 border-transparent text-sm font-medium py-3 px-1" data-i18n="requestLogs">Request Logs</button>
+            </nav>
+        </div>
+
+        <!-- Token Management Panel -->
+        <div id="panelTokens">
+            <!-- Statistics Cards -->
+            <div class="grid gap-4 grid-cols-2 md:grid-cols-5 mb-6">
+                <div class="rounded-lg border border-border bg-background p-4">
+                    <p class="text-sm font-medium text-muted-foreground mb-2" data-i18n="totalTokens">Total Tokens</p>
+                    <h3 class="text-xl font-bold" id="statTotal">-</h3>
+                </div>
+                <div class="rounded-lg border border-border bg-background p-4">
+                    <p class="text-sm font-medium text-muted-foreground mb-2" data-i18n="activeTokens">Active Tokens</p>
+                    <h3 class="text-xl font-bold text-green-600" id="statActive">-</h3>
+                </div>
+                <div class="rounded-lg border border-border bg-background p-4">
+                    <p class="text-sm font-medium text-muted-foreground mb-2" data-i18n="todayTotalImages">Today/Total Images</p>
+                    <h3 class="text-xl font-bold text-blue-600" id="statImages">-</h3>
+                </div>
+                <div class="rounded-lg border border-border bg-background p-4">
+                    <p class="text-sm font-medium text-muted-foreground mb-2" data-i18n="todayTotalVideos">Today/Total Videos</p>
+                    <h3 class="text-xl font-bold text-purple-600" id="statVideos">-</h3>
+                </div>
+                <div class="rounded-lg border border-border bg-background p-4">
+                    <p class="text-sm font-medium text-muted-foreground mb-2" data-i18n="todayTotalErrors">Today/Total Errors</p>
+                    <h3 class="text-xl font-bold text-destructive" id="statErrors">-</h3>
+                </div>
+            </div>
+
+            <!-- Token List -->
+            <div class="rounded-lg border border-border bg-background">
+                <div class="flex items-center justify-between gap-4 p-4 border-b border-border">
+                    <h3 class="text-lg font-semibold" data-i18n="tokenList">Token List</h3>
+                    <div class="flex items-center gap-3">
+                        <!-- Auto Refresh AT Toggle -->
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs text-muted-foreground" data-i18n="autoRefreshAT">Auto Refresh AT</span>
+                            <div class="relative inline-flex items-center group">
+                                <label class="inline-flex items-center cursor-pointer">
+                                    <input type="checkbox" id="atAutoRefreshToggle" onchange="toggleATAutoRefresh()" class="sr-only peer">
+                                    <div class="relative w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+                                </label>
+                                <div class="absolute bottom-full mb-2 left-1/2 transform -translate-x-1/2 bg-gray-900 text-white text-xs rounded px-2 py-1 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10" data-i18n="autoRefreshATTooltip">
+                                    Auto refresh AT when expiring in &lt;1h
+                                    <div class="absolute top-full left-1/2 transform -translate-x-1/2 border-4 border-transparent border-t-gray-900"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <button onclick="refreshTokens()" class="inline-flex items-center justify-center rounded-md transition-colors hover:bg-accent h-8 w-8" data-i18n-title="refresh" title="Refresh">
+                            <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+                            </svg>
+                        </button>
+                        <button onclick="exportTokens()" class="inline-flex items-center justify-center rounded-md bg-blue-600 text-white hover:bg-blue-700 h-8 px-3" data-i18n-title="exportTokens" title="Export Tokens">
+                            <svg class="h-4 w-4 mr-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                <polyline points="7 10 12 15 17 10"/>
+                                <line x1="12" y1="15" x2="12" y2="3"/>
+                            </svg>
+                            <span class="text-sm font-medium" data-i18n="export">Export</span>
+                        </button>
+                        <button onclick="openImportModal()" class="inline-flex items-center justify-center rounded-md bg-green-600 text-white hover:bg-green-700 h-8 px-3" data-i18n-title="importTokens" title="Import Tokens">
+                            <svg class="h-4 w-4 mr-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                <polyline points="17 8 12 3 7 8"/>
+                                <line x1="12" y1="3" x2="12" y2="15"/>
+                            </svg>
+                            <span class="text-sm font-medium" data-i18n="import">Import</span>
+                        </button>
+                        <button onclick="openAddModal()" class="inline-flex items-center justify-center rounded-md bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3">
+                            <svg class="h-4 w-4 mr-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <line x1="12" y1="5" x2="12" y2="19"/>
+                                <line x1="5" y1="12" x2="19" y2="12"/>
+                            </svg>
+                            <span class="text-sm font-medium" data-i18n="addNew">Add New</span>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="relative w-full overflow-auto">
+                    <table class="w-full text-sm">
+                        <thead>
+                            <tr class="border-b border-border">
+                                <th class="h-10 px-3 text-left align-middle font-medium text-muted-foreground" data-i18n="email">Email</th>
+                                <th class="h-10 px-3 text-left align-middle font-medium text-muted-foreground" data-i18n="status">Status</th>
+                                <th class="h-10 px-3 text-left align-middle font-medium text-muted-foreground" data-i18n="expiry">Expiry</th>
+                                <th class="h-10 px-3 text-left align-middle font-medium text-muted-foreground" data-i18n="balance">Balance</th>
+                                <th class="h-10 px-3 text-left align-middle font-medium text-muted-foreground" data-i18n="type">Type</th>
+                                <th class="h-10 px-3 text-left align-middle font-medium text-muted-foreground" data-i18n="projectName">Project Name</th>
+                                <th class="h-10 px-3 text-left align-middle font-medium text-muted-foreground" data-i18n="projectId">Project ID</th>
+                                <th class="h-10 px-3 text-left align-middle font-medium text-muted-foreground" data-i18n="images">Images</th>
+                                <th class="h-10 px-3 text-left align-middle font-medium text-muted-foreground" data-i18n="videos">Videos</th>
+                                <th class="h-10 px-3 text-left align-middle font-medium text-muted-foreground" data-i18n="errors">Errors</th>
+                                <th class="h-10 px-3 text-left align-middle font-medium text-muted-foreground" data-i18n="remark">Remark</th>
+                                <th class="h-10 px-3 text-right align-middle font-medium text-muted-foreground" data-i18n="actions">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tokenTableBody" class="divide-y divide-border">
+                            <!-- Dynamic content -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- System Settings Panel -->
+        <div id="panelSettings" class="hidden">
+            <div class="grid gap-6 lg:grid-cols-2">
+                <!-- Security Settings -->
+                <div class="rounded-lg border border-border bg-background p-6">
+                    <h3 class="text-lg font-semibold mb-4" data-i18n="securitySettings">Security Settings</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="text-sm font-medium mb-2 block" data-i18n="adminUsername">Admin Username</label>
+                            <input id="cfgAdminUsername" type="text" class="flex h-9 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
+                            <p class="text-xs text-muted-foreground mt-1" data-i18n="adminUsernameDesc">Administrator username</p>
+                        </div>
+                        <div>
+                            <label class="text-sm font-medium mb-2 block" data-i18n="oldPassword">Old Password</label>
+                            <input id="cfgOldPassword" type="password" class="flex h-9 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" data-i18n-placeholder="enterOldPassword" placeholder="Enter old password">
+                        </div>
+                        <div>
+                            <label class="text-sm font-medium mb-2 block" data-i18n="newPassword">New Password</label>
+                            <input id="cfgNewPassword" type="password" class="flex h-9 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" data-i18n-placeholder="enterNewPassword" placeholder="Enter new password">
+                        </div>
+                        <button onclick="updateAdminPassword()" class="inline-flex items-center justify-center rounded-md bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 w-full" data-i18n="changePassword">Change Password</button>
+                    </div>
+                </div>
+
+                <!-- API Key Settings -->
+                <div class="rounded-lg border border-border bg-background p-6">
+                    <h3 class="text-lg font-semibold mb-4" data-i18n="apiKeySettings">API Key Settings</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="text-sm font-medium mb-2 block" data-i18n="currentApiKey">Current API Key</label>
+                            <input id="cfgCurrentAPIKey" type="text" class="flex h-9 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" readonly disabled>
+                            <p class="text-xs text-muted-foreground mt-1" data-i18n="currentApiKeyDesc">Current API Key (read-only)</p>
+                        </div>
+                        <div>
+                            <label class="text-sm font-medium mb-2 block" data-i18n="newApiKey">New API Key</label>
+                            <input id="cfgNewAPIKey" type="text" class="flex h-9 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" data-i18n-placeholder="enterNewApiKey" placeholder="Enter new API Key">
+                            <p class="text-xs text-muted-foreground mt-1" data-i18n="newApiKeyDesc">API key for client authentication</p>
+                        </div>
+                        <button onclick="updateAPIKey()" class="inline-flex items-center justify-center rounded-md bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 w-full" data-i18n="updateApiKey">Update API Key</button>
+                    </div>
+                </div>
+
+                <!-- Proxy Settings -->
+                <div class="rounded-lg border border-border bg-background p-6">
+                    <h3 class="text-lg font-semibold mb-4" data-i18n="proxySettings">Proxy Settings</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="inline-flex items-center gap-2 cursor-pointer">
+                                <input type="checkbox" id="cfgProxyEnabled" class="h-4 w-4 rounded border-input">
+                                <span class="text-sm font-medium" data-i18n="enableProxy">Enable Proxy</span>
+                            </label>
+                        </div>
+                        <div>
+                            <label class="text-sm font-medium mb-2 block" data-i18n="proxyAddress">Proxy Address</label>
+                            <input id="cfgProxyUrl" class="flex h-9 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" placeholder="http://127.0.0.1:7890 or socks5://127.0.0.1:1080">
+                            <p class="text-xs text-muted-foreground mt-1" data-i18n="proxyAddressDesc">Supports HTTP and SOCKS5 proxy</p>
+                        </div>
+                        <button onclick="saveProxyConfig()" class="inline-flex items-center justify-center rounded-md bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 w-full" data-i18n="saveConfig">Save Config</button>
+                    </div>
+                </div>
+
+                <!-- Error Handling Settings -->
+                <div class="rounded-lg border border-border bg-background p-6">
+                    <h3 class="text-lg font-semibold mb-4" data-i18n="errorHandling">Error Handling</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="text-sm font-medium mb-2 block" data-i18n="errorBanThreshold">Error Ban Threshold</label>
+                            <input id="cfgErrorBan" type="number" class="flex h-9 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" placeholder="3">
+                            <p class="text-xs text-muted-foreground mt-1" data-i18n="errorBanThresholdDesc">Auto-disable token after consecutive errors reach this count</p>
+                        </div>
+                        <button onclick="saveAdminConfig()" class="inline-flex items-center justify-center rounded-md bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 w-full" data-i18n="saveConfig">Save Config</button>
+                    </div>
+                </div>
+
+                <!-- Cache Settings -->
+                <div class="rounded-lg border border-border bg-background p-6">
+                    <h3 class="text-lg font-semibold mb-4" data-i18n="cacheSettings">Cache Settings</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="inline-flex items-center gap-2 cursor-pointer">
+                                <input type="checkbox" id="cfgCacheEnabled" class="h-4 w-4 rounded border-input" onchange="toggleCacheOptions()">
+                                <span class="text-sm font-medium" data-i18n="enableCache">Enable Cache</span>
+                            </label>
+                            <p class="text-xs text-muted-foreground mt-1" data-i18n="enableCacheDesc">When disabled, generated images/videos output original links without local caching</p>
+                        </div>
+                        <div id="cacheOptions" style="display: none;" class="space-y-4 pt-4 border-t border-border">
+                            <div>
+                                <label class="text-sm font-medium mb-2 block" data-i18n="cacheTimeout">Cache Timeout (seconds)</label>
+                                <input id="cfgCacheTimeout" type="number" class="flex h-9 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" placeholder="7200" min="60" max="86400">
+                                <p class="text-xs text-muted-foreground mt-1" data-i18n="cacheTimeoutDesc">File cache timeout, range: 60-86400 seconds (1min-24h)</p>
+                            </div>
+                            <div>
+                                <label class="text-sm font-medium mb-2 block" data-i18n="cacheBaseUrl">Cache File Access Domain</label>
+                                <input id="cfgCacheBaseUrl" type="text" class="flex h-9 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" placeholder="https://yourdomain.com">
+                                <p class="text-xs text-muted-foreground mt-1" data-i18n="cacheBaseUrlDesc">Leave empty to use server address, e.g.: https://yourdomain.com</p>
+                            </div>
+                            <div id="cacheEffectiveUrl" class="rounded-md bg-muted p-3 hidden">
+                                <p class="text-xs text-muted-foreground">
+                                    <strong>🌐 <span data-i18n="effectiveUrl">Effective URL:</span></strong> <code id="cacheEffectiveUrlValue" class="bg-background px-1 py-0.5 rounded"></code>
+                                </p>
+                            </div>
+                        </div>
+                        <button onclick="saveCacheConfig()" class="inline-flex items-center justify-center rounded-md bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 w-full" data-i18n="saveConfig">Save Config</button>
+                    </div>
+                </div>
+
+                <!-- Captcha Settings -->
+                <div class="rounded-lg border border-border bg-background p-6">
+                    <h3 class="text-lg font-semibold mb-4" data-i18n="captchaSettings">Captcha Settings</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="text-sm font-medium mb-2 block" data-i18n="captchaMethod">Captcha Method</label>
+                            <select id="cfgCaptchaMethod" class="flex h-9 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" onchange="toggleCaptchaOptions()">
+                                <option value="yescaptcha">YesCaptcha</option>
+                                <option value="browser" data-i18n="headlessBrowser">Headless Browser</option>
+                                <option value="personal" data-i18n="builtinBrowser">Built-in Browser</option>
+                            </select>
+                            <p class="text-xs text-muted-foreground mt-1" data-i18n="captchaMethodDesc">Select captcha solving method</p>
+                        </div>
+                        <div id="yescaptchaOptions" class="space-y-4">
+                            <div>
+                                <label class="text-sm font-medium mb-2 block" data-i18n="yescaptchaApiKey">YesCaptcha API Key</label>
+                                <input id="cfgYescaptchaApiKey" type="text" class="flex h-9 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" data-i18n-placeholder="enterYescaptchaKey" placeholder="Enter YesCaptcha API Key">
+                                <p class="text-xs text-muted-foreground mt-1" data-i18n="yescaptchaApiKeyDesc">For automatic reCAPTCHA solving, leave empty to skip captcha</p>
+                            </div>
+                            <div>
+                                <label class="text-sm font-medium mb-2 block" data-i18n="yescaptchaBaseUrl">YesCaptcha API URL</label>
+                                <input id="cfgYescaptchaBaseUrl" type="text" class="flex h-9 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" placeholder="https://api.yescaptcha.com">
+                                <p class="text-xs text-muted-foreground mt-1" data-i18n="yescaptchaBaseUrlDesc">YesCaptcha service URL, default: https://api.yescaptcha.com</p>
+                            </div>
+                        </div>
+                        <div id="browserCaptchaOptions" class="hidden space-y-4">
+                            <div class="rounded-md bg-blue-50 dark:bg-blue-900/20 p-3 border border-blue-200 dark:border-blue-800">
+                                <p class="text-xs text-blue-800 dark:text-blue-200" data-i18n="browserCaptchaInfo">
+                                    ℹ️ <strong>Browser Captcha:</strong> Uses Playwright browser automation for captcha solving. No extra config needed, but uses more system resources.
+                                </p>
+                            </div>
+                            <div>
+                                <label class="inline-flex items-center gap-2 cursor-pointer">
+                                    <input type="checkbox" id="cfgBrowserProxyEnabled" class="h-4 w-4 rounded border-input" onchange="toggleBrowserProxyInput()">
+                                    <span class="text-sm font-medium" data-i18n="enableProxy">Enable Proxy</span>
+                                </label>
+                                <p class="text-xs text-muted-foreground mt-2" data-i18n="browserProxyDesc">Configure separate proxy for headless browser</p>
+                            </div>
+                            <div id="browserProxyUrlInput" class="hidden">
+                                <label class="text-sm font-medium mb-2 block" data-i18n="proxyAddress">Proxy Address</label>
+                                <input id="cfgBrowserProxyUrl" type="text" class="flex h-9 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" placeholder="http://host:port or socks5://host:port">
+                                <p class="text-xs text-muted-foreground mt-1" data-i18n="browserProxyUrlDesc">
+                                    ⚠️ <strong>Supports:</strong> HTTP proxy (with auth) or SOCKS5 proxy (no auth)
+                                </p>
+                            </div>
+                        </div>
+                        <button onclick="saveCaptchaConfig()" class="inline-flex items-center justify-center rounded-md bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 w-full" data-i18n="saveConfig">Save Config</button>
+                    </div>
+                </div>
+
+                <!-- Plugin Connection Settings -->
+                <div class="rounded-lg border border-border bg-background p-6">
+                    <h3 class="text-lg font-semibold mb-4" data-i18n="pluginSettings">Plugin Connection Settings</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="text-sm font-semibold mb-2 block" data-i18n="connectionUrl">Connection URL</label>
+                            <div class="flex gap-2">
+                                <input id="cfgPluginConnectionUrl" type="text" readonly class="flex h-9 flex-1 rounded-md border border-input bg-muted px-3 py-2 text-sm" data-i18n-placeholder="loading" placeholder="Loading...">
+                                <button onclick="copyConnectionUrl()" class="inline-flex items-center justify-center rounded-md bg-secondary text-secondary-foreground hover:bg-secondary/80 h-9 px-4" data-i18n="copy">Copy</button>
+                            </div>
+                            <p class="text-xs text-muted-foreground mt-1" data-i18n="connectionUrlDesc">Chrome extension needs this endpoint URL</p>
+                        </div>
+                        <div>
+                            <label class="text-sm font-semibold mb-2 block" data-i18n="connectionToken">Connection Token</label>
+                            <div class="flex gap-2">
+                                <input id="cfgPluginConnectionToken" type="text" class="flex h-9 flex-1 rounded-md border border-input bg-background px-3 py-2 text-sm" data-i18n-placeholder="leaveEmptyAutoGen" placeholder="Leave empty to auto-generate">
+                                <button onclick="copyConnectionToken()" class="inline-flex items-center justify-center rounded-md bg-secondary text-secondary-foreground hover:bg-secondary/80 h-9 px-4" data-i18n="copy">Copy</button>
+                            </div>
+                            <p class="text-xs text-muted-foreground mt-1" data-i18n="connectionTokenDesc">For Chrome extension authentication, leave empty to auto-generate</p>
+                        </div>
+                        <div>
+                            <label class="inline-flex items-center gap-2 cursor-pointer">
+                                <input type="checkbox" id="cfgAutoEnableOnUpdate" class="h-4 w-4 rounded border-input">
+                                <span class="text-sm font-medium" data-i18n="autoEnableOnUpdate">Auto-enable on token update</span>
+                            </label>
+                            <p class="text-xs text-muted-foreground mt-2" data-i18n="autoEnableOnUpdateDesc">When plugin updates a disabled token, auto-enable it</p>
+                        </div>
+                        <div class="rounded-md bg-blue-50 dark:bg-blue-900/20 p-3 border border-blue-200 dark:border-blue-800">
+                            <p class="text-xs text-blue-800 dark:text-blue-200" data-i18n="pluginInfo">
+                                ℹ️ <strong>Usage:</strong> After installing Chrome extension, configure Connection URL and Token. The extension will auto-extract Google Labs cookies and update them to the system.
+                            </p>
+                        </div>
+                        <button onclick="savePluginConfig()" class="inline-flex items-center justify-center rounded-md bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 w-full" data-i18n="saveConfig">Save Config</button>
+                    </div>
+                </div>
+
+                <!-- Generation Timeout Settings -->
+                <div class="rounded-lg border border-border bg-background p-6">
+                    <h3 class="text-lg font-semibold mb-4" data-i18n="timeoutSettings">Generation Timeout Settings</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="text-sm font-medium mb-2 block" data-i18n="imageTimeout">Image Generation Timeout (seconds)</label>
+                            <input id="cfgImageTimeout" type="number" class="flex h-9 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" placeholder="300" min="60" max="3600">
+                            <p class="text-xs text-muted-foreground mt-1" data-i18n="imageTimeoutDesc">Image generation timeout, range: 60-3600 seconds (1min-1h), auto-release token lock on timeout</p>
+                        </div>
+                        <div>
+                            <label class="text-sm font-medium mb-2 block" data-i18n="videoTimeout">Video Generation Timeout (seconds)</label>
+                            <input id="cfgVideoTimeout" type="number" class="flex h-9 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" placeholder="1500" min="60" max="7200">
+                            <p class="text-xs text-muted-foreground mt-1" data-i18n="videoTimeoutDesc">Video generation timeout, range: 60-7200 seconds (1min-2h), returns upstream API timeout error</p>
+                        </div>
+                        <button onclick="saveGenerationTimeout()" class="inline-flex items-center justify-center rounded-md bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 w-full" data-i18n="saveConfig">Save Config</button>
+                    </div>
+                </div>
+
+                <!-- Debug Settings -->
+                <div class="rounded-lg border border-border bg-background p-6">
+                    <h3 class="text-lg font-semibold mb-4" data-i18n="debugSettings">Debug Settings</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="inline-flex items-center gap-2 cursor-pointer">
+                                <input type="checkbox" id="cfgDebugEnabled" class="h-4 w-4 rounded border-input" onchange="toggleDebugMode()">
+                                <span class="text-sm font-medium" data-i18n="enableDebug">Enable Debug Mode</span>
+                            </label>
+                            <p class="text-xs text-muted-foreground mt-2" data-i18n="enableDebugDesc">When enabled, detailed upstream API request/response logs are written to <code class="bg-muted px-1 py-0.5 rounded">logs.txt</code></p>
+                        </div>
+                        <div class="rounded-md bg-yellow-50 dark:bg-yellow-900/20 p-3 border border-yellow-200 dark:border-yellow-800">
+                            <p class="text-xs text-yellow-800 dark:text-yellow-200" data-i18n="debugWarning">
+                                ⚠️ <strong>Warning:</strong> Debug mode generates massive logs, only enable for debugging. Otherwise, disk space will fill up!
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Request Logs Panel -->
+        <div id="panelLogs" class="hidden">
+            <div class="rounded-lg border border-border bg-background">
+                <div class="flex items-center justify-between gap-4 p-4 border-b border-border">
+                    <h3 class="text-lg font-semibold" data-i18n="requestLogs">Request Logs</h3>
+                    <div class="flex gap-2">
+                        <button onclick="clearAllLogs()" class="inline-flex items-center justify-center rounded-md transition-colors hover:bg-red-50 hover:text-red-700 h-8 px-3 text-sm" data-i18n-title="clearLogs" title="Clear Logs">
+                            <svg class="h-4 w-4 mr-1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                            </svg>
+                            <span data-i18n="clear">Clear</span>
+                        </button>
+                        <button onclick="refreshLogs()" class="inline-flex items-center justify-center rounded-md transition-colors hover:bg-accent h-8 w-8" data-i18n-title="refresh" title="Refresh">
+                            <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="relative w-full overflow-auto max-h-[600px]">
+                    <table class="w-full text-sm">
+                        <thead class="sticky top-0 bg-background">
+                            <tr class="border-b border-border">
+                                <th class="h-10 px-3 text-left align-middle font-medium text-muted-foreground" data-i18n="operation">Operation</th>
+                                <th class="h-10 px-3 text-left align-middle font-medium text-muted-foreground" data-i18n="tokenEmail">Token Email</th>
+                                <th class="h-10 px-3 text-left align-middle font-medium text-muted-foreground" data-i18n="statusCode">Status Code</th>
+                                <th class="h-10 px-3 text-left align-middle font-medium text-muted-foreground" data-i18n="duration">Duration(s)</th>
+                                <th class="h-10 px-3 text-left align-middle font-medium text-muted-foreground" data-i18n="time">Time</th>
+                                <th class="h-10 px-3 text-left align-middle font-medium text-muted-foreground" data-i18n="details">Details</th>
+                            </tr>
+                        </thead>
+                        <tbody id="logsTableBody" class="divide-y divide-border">
+                            <!-- Dynamic content -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="mt-12 pt-6 border-t border-border text-center text-xs text-muted-foreground">
+            <p>© 2025 <a href="https://linux.do/u/thesmallhancat/summary" target="_blank" class="no-underline hover:underline" style="color: inherit;">TheSmallHanCat</a> && <a href="https://linux.do/u/tibbar/summary" target="_blank" class="no-underline hover:underline" style="color: inherit;">Tibbar</a>. All rights reserved.</p>
+        </footer>
+    </main>
+
+    <!-- Add Token Modal -->
+    <div id="addModal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-background rounded-lg border border-border w-full max-w-2xl shadow-xl my-auto">
+            <div class="flex items-center justify-between p-5 border-b border-border sticky top-0 bg-background">
+                <h3 class="text-lg font-semibold" data-i18n="addToken">Add Token</h3>
+                <button onclick="closeAddModal()" class="text-muted-foreground hover:text-foreground">
+                    <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="p-5 space-y-4 max-h-[calc(100vh-200px)] overflow-y-auto">
+                <div class="space-y-2">
+                    <label class="text-sm font-medium" data-i18n="sessionToken">Session Token (ST) <span class="text-red-500">*</span></label>
+                    <textarea id="addTokenST" rows="3" class="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-mono resize-none" data-i18n-placeholder="enterSessionToken" placeholder="Enter Session Token" required></textarea>
+                    <p class="text-xs text-muted-foreground" data-i18n="sessionTokenDesc">Get __Secure-next-auth.session-token from browser Cookie, will auto-convert to Access Token on save</p>
+                </div>
+                <div class="space-y-2">
+                    <label class="text-sm font-medium"><span data-i18n="remark">Remark</span> <span class="text-muted-foreground text-xs" data-i18n="optional">- Optional</span></label>
+                    <input id="addTokenRemark" class="flex h-9 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" data-i18n-placeholder="addRemark" placeholder="Add remark">
+                </div>
+                <div class="space-y-2">
+                    <label class="text-sm font-medium"><span data-i18n="projectId">Project ID</span> <span class="text-muted-foreground text-xs" data-i18n="optional">- Optional</span></label>
+                    <input id="addTokenProjectId" class="flex h-9 w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-mono" data-i18n-placeholder="projectIdAutoGen" placeholder="Leave empty to auto-generate">
+                    <p class="text-xs text-muted-foreground" data-i18n="projectIdDesc">Enter existing Project ID or leave empty to create new project</p>
+                </div>
+                <div class="space-y-2">
+                    <label class="text-sm font-medium"><span data-i18n="projectName">Project Name</span> <span class="text-muted-foreground text-xs" data-i18n="optional">- Optional</span></label>
+                    <input id="addTokenProjectName" class="flex h-9 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" data-i18n-placeholder="projectNameAutoGen" placeholder="Leave empty to auto-generate (e.g.: Jan 01 - 12:00)">
+                </div>
+                <div class="space-y-3 pt-2 border-t border-border">
+                    <label class="text-sm font-medium" data-i18n="featureToggles">Feature Toggles</label>
+                    <div class="space-y-2">
+                        <div class="flex items-center gap-3">
+                            <label class="inline-flex items-center gap-2 cursor-pointer">
+                                <input type="checkbox" id="addTokenImageEnabled" checked class="h-4 w-4 rounded border-input">
+                                <span class="text-sm font-medium" data-i18n="enableImageGen">Enable Image Generation</span>
+                            </label>
+                            <input type="number" id="addTokenImageConcurrency" value="-1" class="flex h-8 w-20 rounded-md border border-input bg-background px-2 py-1 text-sm" data-i18n-title="concurrencyLimit" title="Concurrency limit: -1 = unlimited">
+                        </div>
+                    </div>
+                    <div class="space-y-2">
+                        <div class="flex items-center gap-3">
+                            <label class="inline-flex items-center gap-2 cursor-pointer">
+                                <input type="checkbox" id="addTokenVideoEnabled" checked class="h-4 w-4 rounded border-input">
+                                <span class="text-sm font-medium" data-i18n="enableVideoGen">Enable Video Generation</span>
+                            </label>
+                            <input type="number" id="addTokenVideoConcurrency" value="-1" class="flex h-8 w-20 rounded-md border border-input bg-background px-2 py-1 text-sm" data-i18n-title="concurrencyLimit" title="Concurrency limit: -1 = unlimited">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="flex items-center justify-end gap-3 p-5 border-t border-border sticky bottom-0 bg-background">
+                <button onclick="closeAddModal()" class="inline-flex items-center justify-center rounded-md border border-input bg-background hover:bg-accent h-9 px-5" data-i18n="cancel">Cancel</button>
+                <button id="addTokenBtn" onclick="submitAddToken()" class="inline-flex items-center justify-center rounded-md bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-5">
+                    <span id="addTokenBtnText" data-i18n="add">Add</span>
+                    <svg id="addTokenBtnSpinner" class="hidden animate-spin h-4 w-4 ml-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Token Modal -->
+    <div id="editModal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-background rounded-lg border border-border w-full max-w-2xl shadow-xl my-auto">
+            <div class="flex items-center justify-between p-5 border-b border-border sticky top-0 bg-background">
+                <h3 class="text-lg font-semibold" data-i18n="editToken">Edit Token</h3>
+                <button onclick="closeEditModal()" class="text-muted-foreground hover:text-foreground">
+                    <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="p-5 space-y-4 max-h-[calc(100vh-200px)] overflow-y-auto">
+                <input type="hidden" id="editTokenId">
+                <div class="space-y-2">
+                    <label class="text-sm font-medium" data-i18n="sessionToken">Session Token (ST) <span class="text-red-500">*</span></label>
+                    <textarea id="editTokenST" rows="3" class="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-mono resize-none" data-i18n-placeholder="enterSessionToken" placeholder="Enter Session Token" required></textarea>
+                    <p class="text-xs text-muted-foreground" data-i18n="sessionTokenDesc">Get __Secure-next-auth.session-token from browser Cookie, will auto-convert to Access Token on save</p>
+                </div>
+                <div class="space-y-2">
+                    <label class="text-sm font-medium"><span data-i18n="remark">Remark</span> <span class="text-muted-foreground text-xs" data-i18n="optional">- Optional</span></label>
+                    <input id="editTokenRemark" class="flex h-9 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" data-i18n-placeholder="addRemark" placeholder="Add remark">
+                </div>
+                <div class="space-y-2">
+                    <label class="text-sm font-medium"><span data-i18n="projectId">Project ID</span> <span class="text-muted-foreground text-xs" data-i18n="optional">- Optional</span></label>
+                    <input id="editTokenProjectId" class="flex h-9 w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-mono" data-i18n-placeholder="projectIdKeep" placeholder="Leave empty to keep current value">
+                    <p class="text-xs text-muted-foreground" data-i18n="projectIdEditDesc">Changing Project ID will update the project used by this token</p>
+                </div>
+                <div class="space-y-2">
+                    <label class="text-sm font-medium"><span data-i18n="projectName">Project Name</span> <span class="text-muted-foreground text-xs" data-i18n="optional">- Optional</span></label>
+                    <input id="editTokenProjectName" class="flex h-9 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" data-i18n-placeholder="projectNameKeep" placeholder="Leave empty to keep current value">
+                </div>
+                <div class="space-y-3 pt-2 border-t border-border">
+                    <label class="text-sm font-medium" data-i18n="featureToggles">Feature Toggles</label>
+                    <div class="space-y-2">
+                        <div class="flex items-center gap-3">
+                            <label class="inline-flex items-center gap-2 cursor-pointer">
+                                <input type="checkbox" id="editTokenImageEnabled" class="h-4 w-4 rounded border-input">
+                                <span class="text-sm font-medium" data-i18n="enableImageGen">Enable Image Generation</span>
+                            </label>
+                            <input type="number" id="editTokenImageConcurrency" class="flex h-8 w-20 rounded-md border border-input bg-background px-2 py-1 text-sm" data-i18n-title="concurrencyLimit" title="Concurrency limit: -1 = unlimited">
+                        </div>
+                    </div>
+                    <div class="space-y-2">
+                        <div class="flex items-center gap-3">
+                            <label class="inline-flex items-center gap-2 cursor-pointer">
+                                <input type="checkbox" id="editTokenVideoEnabled" class="h-4 w-4 rounded border-input">
+                                <span class="text-sm font-medium" data-i18n="enableVideoGen">Enable Video Generation</span>
+                            </label>
+                            <input type="number" id="editTokenVideoConcurrency" class="flex h-8 w-20 rounded-md border border-input bg-background px-2 py-1 text-sm" data-i18n-title="concurrencyLimit" title="Concurrency limit: -1 = unlimited">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="flex items-center justify-end gap-3 p-5 border-t border-border sticky bottom-0 bg-background">
+                <button onclick="closeEditModal()" class="inline-flex items-center justify-center rounded-md border border-input bg-background hover:bg-accent h-9 px-5" data-i18n="cancel">Cancel</button>
+                <button id="editTokenBtn" onclick="submitEditToken()" class="inline-flex items-center justify-center rounded-md bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-5">
+                    <span id="editTokenBtnText" data-i18n="save">Save</span>
+                    <svg id="editTokenBtnSpinner" class="hidden animate-spin h-4 w-4 ml-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Import Token Modal -->
+    <div id="importModal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+        <div class="bg-background rounded-lg border border-border w-full max-w-md shadow-xl">
+            <div class="flex items-center justify-between p-5 border-b border-border">
+                <h3 class="text-lg font-semibold" data-i18n="importTokens">Import Tokens</h3>
+                <button onclick="closeImportModal()" class="text-muted-foreground hover:text-foreground">
+                    <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="p-5 space-y-4">
+                <div>
+                    <label class="text-sm font-medium mb-2 block" data-i18n="selectJsonFile">Select JSON File</label>
+                    <input type="file" id="importFile" accept=".json" class="flex h-9 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
+                    <p class="text-xs text-muted-foreground mt-1" data-i18n="selectJsonFileDesc">Select exported Token JSON file to import</p>
+                </div>
+                <div class="rounded-md bg-blue-50 dark:bg-blue-900/20 p-3 border border-blue-200 dark:border-blue-800">
+                    <p class="text-xs text-blue-800 dark:text-blue-200" data-i18n="importNote">
+                        <strong>Note:</strong> If email exists, it will be updated. If not, it will be added as new.
+                    </p>
+                </div>
+            </div>
+            <div class="flex items-center justify-end gap-3 p-5 border-t border-border">
+                <button onclick="closeImportModal()" class="inline-flex items-center justify-center rounded-md border border-input bg-background hover:bg-accent h-9 px-5" data-i18n="cancel">Cancel</button>
+                <button id="importBtn" onclick="submitImportTokens()" class="inline-flex items-center justify-center rounded-md bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-5">
+                    <span id="importBtnText" data-i18n="import">Import</span>
+                    <svg id="importBtnSpinner" class="hidden animate-spin h-4 w-4 ml-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Log Detail Modal -->
+    <div id="logDetailModal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+        <div class="bg-background rounded-lg border border-border w-full max-w-3xl shadow-xl max-h-[80vh] flex flex-col">
+            <div class="flex items-center justify-between p-5 border-b border-border">
+                <h3 class="text-lg font-semibold" data-i18n="logDetails">Log Details</h3>
+                <button onclick="closeLogDetailModal()" class="text-muted-foreground hover:text-foreground">
+                    <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="p-5 overflow-y-auto">
+                <div id="logDetailContent" class="space-y-4"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Translations
+        const translations = {
+            en: {
+                // Navigation & General
+                logout: "Logout",
+                tokenManagement: "Token Management",
+                systemSettings: "System Settings",
+                requestLogs: "Request Logs",
+                refresh: "Refresh",
+                save: "Save",
+                cancel: "Cancel",
+                add: "Add",
+                edit: "Edit",
+                delete: "Delete",
+                copy: "Copy",
+                clear: "Clear",
+                export: "Export",
+                import: "Import",
+                addNew: "Add New",
+                optional: "- Optional",
+                loading: "Loading...",
+                
+                // Token Management
+                totalTokens: "Total Tokens",
+                activeTokens: "Active Tokens",
+                todayTotalImages: "Today/Total Images",
+                todayTotalVideos: "Today/Total Videos",
+                todayTotalErrors: "Today/Total Errors",
+                tokenList: "Token List",
+                autoRefreshAT: "Auto Refresh AT",
+                autoRefreshATTooltip: "Auto refresh AT when expiring in <1h using ST",
+                email: "Email",
+                status: "Status",
+                expiry: "Expiry",
+                balance: "Balance",
+                type: "Type",
+                projectName: "Project Name",
+                projectId: "Project ID",
+                images: "Images",
+                videos: "Videos",
+                errors: "Errors",
+                remark: "Remark",
+                actions: "Actions",
+                active: "Active",
+                disabled: "Disabled",
+                expired: "Expired",
+                update: "Update",
+                enable: "Enable",
+                disable: "Disable",
+                normal: "Normal",
+                member: "Member",
+                
+                // Add/Edit Token Modal
+                addToken: "Add Token",
+                editToken: "Edit Token",
+                sessionToken: "Session Token (ST)",
+                enterSessionToken: "Enter Session Token",
+                sessionTokenDesc: "Get __Secure-next-auth.session-token from browser Cookie, will auto-convert to Access Token on save",
+                addRemark: "Add remark",
+                projectIdAutoGen: "Leave empty to auto-generate",
+                projectIdDesc: "Enter existing Project ID or leave empty to create new project",
+                projectNameAutoGen: "Leave empty to auto-generate (e.g.: Jan 01 - 12:00)",
+                projectIdKeep: "Leave empty to keep current value",
+                projectNameKeep: "Leave empty to keep current value",
+                projectIdEditDesc: "Changing Project ID will update the project used by this token",
+                featureToggles: "Feature Toggles",
+                enableImageGen: "Enable Image Generation",
+                enableVideoGen: "Enable Video Generation",
+                concurrencyLimit: "Concurrency limit: -1 = unlimited",
+                
+                // Import Modal
+                importTokens: "Import Tokens",
+                selectJsonFile: "Select JSON File",
+                selectJsonFileDesc: "Select exported Token JSON file to import",
+                importNote: "Note: If email exists, it will be updated. If not, it will be added as new.",
+                exportTokens: "Export Tokens",
+                
+                // System Settings
+                securitySettings: "Security Settings",
+                adminUsername: "Admin Username",
+                adminUsernameDesc: "Administrator username",
+                oldPassword: "Old Password",
+                newPassword: "New Password",
+                enterOldPassword: "Enter old password",
+                enterNewPassword: "Enter new password",
+                changePassword: "Change Password",
+                
+                apiKeySettings: "API Key Settings",
+                currentApiKey: "Current API Key",
+                currentApiKeyDesc: "Current API Key (read-only)",
+                newApiKey: "New API Key",
+                enterNewApiKey: "Enter new API Key",
+                newApiKeyDesc: "API key for client authentication",
+                updateApiKey: "Update API Key",
+                
+                proxySettings: "Proxy Settings",
+                enableProxy: "Enable Proxy",
+                proxyAddress: "Proxy Address",
+                proxyAddressDesc: "Supports HTTP and SOCKS5 proxy",
+                saveConfig: "Save Config",
+                
+                errorHandling: "Error Handling",
+                errorBanThreshold: "Error Ban Threshold",
+                errorBanThresholdDesc: "Auto-disable token after consecutive errors reach this count",
+                
+                cacheSettings: "Cache Settings",
+                enableCache: "Enable Cache",
+                enableCacheDesc: "When disabled, generated images/videos output original links without local caching",
+                cacheTimeout: "Cache Timeout (seconds)",
+                cacheTimeoutDesc: "File cache timeout, range: 60-86400 seconds (1min-24h)",
+                cacheBaseUrl: "Cache File Access Domain",
+                cacheBaseUrlDesc: "Leave empty to use server address, e.g.: https://yourdomain.com",
+                effectiveUrl: "Effective URL:",
+                
+                captchaSettings: "Captcha Settings",
+                captchaMethod: "Captcha Method",
+                headlessBrowser: "Headless Browser",
+                builtinBrowser: "Built-in Browser",
+                captchaMethodDesc: "Select captcha solving method",
+                yescaptchaApiKey: "YesCaptcha API Key",
+                enterYescaptchaKey: "Enter YesCaptcha API Key",
+                yescaptchaApiKeyDesc: "For automatic reCAPTCHA solving, leave empty to skip captcha",
+                yescaptchaBaseUrl: "YesCaptcha API URL",
+                yescaptchaBaseUrlDesc: "YesCaptcha service URL, default: https://api.yescaptcha.com",
+                browserCaptchaInfo: "ℹ️ Browser Captcha: Uses Playwright browser automation for captcha solving. No extra config needed, but uses more system resources.",
+                browserProxyDesc: "Configure separate proxy for headless browser",
+                browserProxyUrlDesc: "⚠️ Supports: HTTP proxy (with auth) or SOCKS5 proxy (no auth)",
+                
+                pluginSettings: "Plugin Connection Settings",
+                connectionUrl: "Connection URL",
+                connectionUrlDesc: "Chrome extension needs this endpoint URL",
+                connectionToken: "Connection Token",
+                leaveEmptyAutoGen: "Leave empty to auto-generate",
+                connectionTokenDesc: "For Chrome extension authentication, leave empty to auto-generate",
+                autoEnableOnUpdate: "Auto-enable on token update",
+                autoEnableOnUpdateDesc: "When plugin updates a disabled token, auto-enable it",
+                pluginInfo: "ℹ️ Usage: After installing Chrome extension, configure Connection URL and Token. The extension will auto-extract Google Labs cookies and update them to the system.",
+                
+                timeoutSettings: "Generation Timeout Settings",
+                imageTimeout: "Image Generation Timeout (seconds)",
+                imageTimeoutDesc: "Image generation timeout, range: 60-3600 seconds (1min-1h), auto-release token lock on timeout",
+                videoTimeout: "Video Generation Timeout (seconds)",
+                videoTimeoutDesc: "Video generation timeout, range: 60-7200 seconds (1min-2h), returns upstream API timeout error",
+                
+                debugSettings: "Debug Settings",
+                enableDebug: "Enable Debug Mode",
+                enableDebugDesc: "When enabled, detailed upstream API request/response logs are written to logs.txt",
+                debugWarning: "⚠️ Warning: Debug mode generates massive logs, only enable for debugging. Otherwise, disk space will fill up!",
+                
+                // Logs
+                operation: "Operation",
+                tokenEmail: "Token Email",
+                statusCode: "Status Code",
+                duration: "Duration(s)",
+                time: "Time",
+                details: "Details",
+                view: "View",
+                clearLogs: "Clear Logs",
+                logDetails: "Log Details",
+                generatedResult: "Generated Result",
+                fileUrl: "File URL",
+                responseData: "Response Data",
+                noResponseData: "No response data",
+                errorReason: "Error Reason",
+                errorInfo: "Error Info",
+                basicInfo: "Basic Info",
+                unknownError: "Unknown error",
+                unknown: "Unknown",
+                
+                // Toast messages
+                success: "Success",
+                failed: "Failed",
+                tokenAddSuccess: "Token added successfully",
+                tokenUpdateSuccess: "Token updated successfully",
+                tokenDeleteSuccess: "Token deleted successfully",
+                tokenEnableSuccess: "Token enabled",
+                tokenDisableSuccess: "Token disabled",
+                configSaveSuccess: "Config saved successfully",
+                passwordChangeSuccess: "Password changed successfully, please re-login",
+                apiKeyUpdateSuccess: "API Key updated successfully",
+                balanceRefreshSuccess: "Balance refreshed",
+                atUpdateSuccess: "AT updated successfully",
+                importSuccess: "Import successful",
+                exportSuccess: "Exported",
+                logsClearSuccess: "Logs cleared",
+                copied: "Copied",
+                refreshing: "Refreshing...",
+                updating: "Updating...",
+                adding: "Adding...",
+                saving: "Saving...",
+                importing: "Importing...",
+                pleaseEnterSessionToken: "Please enter Session Token",
+                pleaseEnterOldAndNewPassword: "Please enter old and new password",
+                newPasswordMinLength: "New password must be at least 4 characters",
+                pleaseEnterNewApiKey: "Please enter new API Key",
+                apiKeyMinLength: "API Key must be at least 6 characters",
+                confirmUpdateApiKey: "Are you sure you want to update API Key? All clients need to use the new key.",
+                confirmDeleteToken: "Are you sure you want to delete this token?",
+                confirmClearLogs: "Are you sure you want to clear all logs? This cannot be undone!",
+                tokenNotExist: "Token does not exist",
+                noTokensToExport: "No tokens to export",
+                pleaseSelectFile: "Please select a file",
+                pleaseSelectJsonFile: "Please select a JSON file",
+                jsonFormatError: "JSON format error: should be an array",
+                jsonFileEmpty: "JSON file is empty",
+                noInviteCode: "No invite code to copy",
+                noProjectId: "No Project ID to copy",
+                inviteCodeCopied: "Invite code copied",
+                projectIdCopied: "Project ID copied",
+                connectionUrlCopied: "Connection URL copied",
+                connectionTokenCopied: "Connection Token copied",
+                connectionUrlEmpty: "Connection URL is empty",
+                connectionTokenEmpty: "Connection Token is empty",
+                cacheTimeoutRange: "Cache timeout must be between 60-86400 seconds",
+                domainMustStartWithHttp: "Domain must start with http:// or https://",
+                debugModeEnabled: "Debug mode enabled",
+                debugModeDisabled: "Debug mode disabled",
+                atAutoRefreshEnabled: "AT auto-refresh enabled",
+                atAutoRefreshDisabled: "AT auto-refresh disabled",
+                
+                // Time related
+                minutes: "minutes",
+                hours: "hours",
+                days: "days"
+            },
+            vi: {
+                // Navigation & General
+                logout: "Đăng xuất",
+                tokenManagement: "Quản lý Token",
+                systemSettings: "Cài đặt hệ thống",
+                requestLogs: "Nhật ký yêu cầu",
+                refresh: "Làm mới",
+                save: "Lưu",
+                cancel: "Hủy",
+                add: "Thêm",
+                edit: "Sửa",
+                delete: "Xóa",
+                copy: "Sao chép",
+                clear: "Xóa",
+                export: "Xuất",
+                import: "Nhập",
+                addNew: "Thêm mới",
+                optional: "- Tùy chọn",
+                loading: "Đang tải...",
+                
+                // Token Management
+                totalTokens: "Tổng Token",
+                activeTokens: "Token hoạt động",
+                todayTotalImages: "Ảnh hôm nay/Tổng",
+                todayTotalVideos: "Video hôm nay/Tổng",
+                todayTotalErrors: "Lỗi hôm nay/Tổng",
+                tokenList: "Danh sách Token",
+                autoRefreshAT: "Tự động làm mới AT",
+                autoRefreshATTooltip: "Tự động làm mới AT khi còn <1h sử dụng ST",
+                email: "Email",
+                status: "Trạng thái",
+                expiry: "Hết hạn",
+                balance: "Số dư",
+                type: "Loại",
+                projectName: "Tên dự án",
+                projectId: "ID dự án",
+                images: "Ảnh",
+                videos: "Video",
+                errors: "Lỗi",
+                remark: "Ghi chú",
+                actions: "Thao tác",
+                active: "Hoạt động",
+                disabled: "Đã tắt",
+                expired: "Hết hạn",
+                update: "Cập nhật",
+                enable: "Bật",
+                disable: "Tắt",
+                normal: "Thường",
+                member: "Thành viên",
+                
+                // Add/Edit Token Modal
+                addToken: "Thêm Token",
+                editToken: "Sửa Token",
+                sessionToken: "Session Token (ST)",
+                enterSessionToken: "Nhập Session Token",
+                sessionTokenDesc: "Lấy __Secure-next-auth.session-token từ Cookie trình duyệt, sẽ tự động chuyển đổi thành Access Token khi lưu",
+                addRemark: "Thêm ghi chú",
+                projectIdAutoGen: "Để trống sẽ tự động tạo",
+                projectIdDesc: "Nhập Project ID hiện có hoặc để trống để tạo dự án mới",
+                projectNameAutoGen: "Để trống sẽ tự động tạo (VD: Jan 01 - 12:00)",
+                projectIdKeep: "Để trống để giữ giá trị hiện tại",
+                projectNameKeep: "Để trống để giữ giá trị hiện tại",
+                projectIdEditDesc: "Thay đổi Project ID sẽ cập nhật dự án được sử dụng bởi token này",
+                featureToggles: "Bật/Tắt tính năng",
+                enableImageGen: "Bật tạo ảnh",
+                enableVideoGen: "Bật tạo video",
+                concurrencyLimit: "Giới hạn đồng thời: -1 = không giới hạn",
+                
+                // Import Modal
+                importTokens: "Nhập Token",
+                selectJsonFile: "Chọn file JSON",
+                selectJsonFileDesc: "Chọn file JSON token đã xuất để nhập",
+                importNote: "Lưu ý: Nếu email đã tồn tại sẽ được cập nhật. Nếu không sẽ được thêm mới.",
+                exportTokens: "Xuất Token",
+                
+                // System Settings
+                securitySettings: "Cài đặt bảo mật",
+                adminUsername: "Tên đăng nhập admin",
+                adminUsernameDesc: "Tên đăng nhập quản trị viên",
+                oldPassword: "Mật khẩu cũ",
+                newPassword: "Mật khẩu mới",
+                enterOldPassword: "Nhập mật khẩu cũ",
+                enterNewPassword: "Nhập mật khẩu mới",
+                changePassword: "Đổi mật khẩu",
+                
+                apiKeySettings: "Cài đặt API Key",
+                currentApiKey: "API Key hiện tại",
+                currentApiKeyDesc: "API Key hiện tại (chỉ đọc)",
+                newApiKey: "API Key mới",
+                enterNewApiKey: "Nhập API Key mới",
+                newApiKeyDesc: "API key để xác thực client",
+                updateApiKey: "Cập nhật API Key",
+                
+                proxySettings: "Cài đặt Proxy",
+                enableProxy: "Bật Proxy",
+                proxyAddress: "Địa chỉ Proxy",
+                proxyAddressDesc: "Hỗ trợ HTTP và SOCKS5 proxy",
+                saveConfig: "Lưu cấu hình",
+                
+                errorHandling: "Xử lý lỗi",
+                errorBanThreshold: "Ngưỡng cấm do lỗi",
+                errorBanThresholdDesc: "Tự động tắt token sau khi số lỗi liên tiếp đạt ngưỡng này",
+                
+                cacheSettings: "Cài đặt Cache",
+                enableCache: "Bật Cache",
+                enableCacheDesc: "Khi tắt, ảnh/video tạo ra sẽ xuất link gốc không cache cục bộ",
+                cacheTimeout: "Thời gian cache (giây)",
+                cacheTimeoutDesc: "Thời gian cache file, phạm vi: 60-86400 giây (1 phút-24 giờ)",
+                cacheBaseUrl: "Tên miền truy cập file cache",
+                cacheBaseUrlDesc: "Để trống để dùng địa chỉ server, VD: https://yourdomain.com",
+                effectiveUrl: "URL hiệu lực:",
+                
+                captchaSettings: "Cài đặt Captcha",
+                captchaMethod: "Phương thức Captcha",
+                headlessBrowser: "Trình duyệt Headless",
+                builtinBrowser: "Trình duyệt tích hợp",
+                captchaMethodDesc: "Chọn phương thức giải captcha",
+                yescaptchaApiKey: "API Key YesCaptcha",
+                enterYescaptchaKey: "Nhập API Key YesCaptcha",
+                yescaptchaApiKeyDesc: "Để tự động giải reCAPTCHA, để trống để bỏ qua captcha",
+                yescaptchaBaseUrl: "URL API YesCaptcha",
+                yescaptchaBaseUrlDesc: "URL dịch vụ YesCaptcha, mặc định: https://api.yescaptcha.com",
+                browserCaptchaInfo: "ℹ️ Captcha trình duyệt: Sử dụng Playwright tự động hóa trình duyệt để giải captcha. Không cần cấu hình thêm, nhưng tốn tài nguyên hệ thống.",
+                browserProxyDesc: "Cấu hình proxy riêng cho trình duyệt headless",
+                browserProxyUrlDesc: "⚠️ Hỗ trợ: HTTP proxy (có xác thực) hoặc SOCKS5 proxy (không xác thực)",
+                
+                pluginSettings: "Cài đặt kết nối Plugin",
+                connectionUrl: "URL kết nối",
+                connectionUrlDesc: "Extension Chrome cần URL endpoint này",
+                connectionToken: "Token kết nối",
+                leaveEmptyAutoGen: "Để trống để tự động tạo",
+                connectionTokenDesc: "Để xác thực extension Chrome, để trống để tự động tạo",
+                autoEnableOnUpdate: "Tự động bật khi cập nhật token",
+                autoEnableOnUpdateDesc: "Khi plugin cập nhật token đã tắt, tự động bật lại",
+                pluginInfo: "ℹ️ Hướng dẫn: Sau khi cài extension Chrome, cấu hình URL kết nối và Token. Extension sẽ tự động lấy cookie Google Labs và cập nhật vào hệ thống.",
+                
+                timeoutSettings: "Cài đặt thời gian chờ",
+                imageTimeout: "Thời gian chờ tạo ảnh (giây)",
+                imageTimeoutDesc: "Thời gian chờ tạo ảnh, phạm vi: 60-3600 giây (1 phút-1 giờ), tự động mở khóa token khi hết giờ",
+                videoTimeout: "Thời gian chờ tạo video (giây)",
+                videoTimeoutDesc: "Thời gian chờ tạo video, phạm vi: 60-7200 giây (1 phút-2 giờ), trả về lỗi timeout API upstream",
+                
+                debugSettings: "Cài đặt Debug",
+                enableDebug: "Bật chế độ Debug",
+                enableDebugDesc: "Khi bật, log chi tiết request/response API upstream sẽ được ghi vào logs.txt",
+                debugWarning: "⚠️ Cảnh báo: Chế độ debug tạo ra rất nhiều log, chỉ bật khi debug. Nếu không, ổ đĩa sẽ đầy!",
+                
+                // Logs
+                operation: "Thao tác",
+                tokenEmail: "Email Token",
+                statusCode: "Mã trạng thái",
+                duration: "Thời gian(s)",
+                time: "Thời gian",
+                details: "Chi tiết",
+                view: "Xem",
+                clearLogs: "Xóa log",
+                logDetails: "Chi tiết log",
+                generatedResult: "Kết quả tạo",
+                fileUrl: "URL file",
+                responseData: "Dữ liệu phản hồi",
+                noResponseData: "Không có dữ liệu phản hồi",
+                errorReason: "Lý do lỗi",
+                errorInfo: "Thông tin lỗi",
+                basicInfo: "Thông tin cơ bản",
+                unknownError: "Lỗi không xác định",
+                unknown: "Không xác định",
+                
+                // Toast messages
+                success: "Thành công",
+                failed: "Thất bại",
+                tokenAddSuccess: "Thêm token thành công",
+                tokenUpdateSuccess: "Cập nhật token thành công",
+                tokenDeleteSuccess: "Xóa token thành công",
+                tokenEnableSuccess: "Đã bật token",
+                tokenDisableSuccess: "Đã tắt token",
+                configSaveSuccess: "Lưu cấu hình thành công",
+                passwordChangeSuccess: "Đổi mật khẩu thành công, vui lòng đăng nhập lại",
+                apiKeyUpdateSuccess: "Cập nhật API Key thành công",
+                balanceRefreshSuccess: "Đã làm mới số dư",
+                atUpdateSuccess: "Cập nhật AT thành công",
+                importSuccess: "Nhập thành công",
+                exportSuccess: "Đã xuất",
+                logsClearSuccess: "Đã xóa log",
+                copied: "Đã sao chép",
+                refreshing: "Đang làm mới...",
+                updating: "Đang cập nhật...",
+                adding: "Đang thêm...",
+                saving: "Đang lưu...",
+                importing: "Đang nhập...",
+                pleaseEnterSessionToken: "Vui lòng nhập Session Token",
+                pleaseEnterOldAndNewPassword: "Vui lòng nhập mật khẩu cũ và mới",
+                newPasswordMinLength: "Mật khẩu mới phải có ít nhất 4 ký tự",
+                pleaseEnterNewApiKey: "Vui lòng nhập API Key mới",
+                apiKeyMinLength: "API Key phải có ít nhất 6 ký tự",
+                confirmUpdateApiKey: "Bạn có chắc muốn cập nhật API Key? Tất cả client cần sử dụng key mới.",
+                confirmDeleteToken: "Bạn có chắc muốn xóa token này?",
+                confirmClearLogs: "Bạn có chắc muốn xóa tất cả log? Không thể hoàn tác!",
+                tokenNotExist: "Token không tồn tại",
+                noTokensToExport: "Không có token để xuất",
+                pleaseSelectFile: "Vui lòng chọn file",
+                pleaseSelectJsonFile: "Vui lòng chọn file JSON",
+                jsonFormatError: "Lỗi định dạng JSON: phải là mảng",
+                jsonFileEmpty: "File JSON trống",
+                noInviteCode: "Không có mã mời để sao chép",
+                noProjectId: "Không có Project ID để sao chép",
+                inviteCodeCopied: "Đã sao chép mã mời",
+                projectIdCopied: "Đã sao chép Project ID",
+                connectionUrlCopied: "Đã sao chép URL kết nối",
+                connectionTokenCopied: "Đã sao chép Token kết nối",
+                connectionUrlEmpty: "URL kết nối trống",
+                connectionTokenEmpty: "Token kết nối trống",
+                cacheTimeoutRange: "Thời gian cache phải trong khoảng 60-86400 giây",
+                domainMustStartWithHttp: "Tên miền phải bắt đầu bằng http:// hoặc https://",
+                debugModeEnabled: "Đã bật chế độ debug",
+                debugModeDisabled: "Đã tắt chế độ debug",
+                atAutoRefreshEnabled: "Đã bật tự động làm mới AT",
+                atAutoRefreshDisabled: "Đã tắt tự động làm mới AT",
+                
+                // Time related
+                minutes: "phút",
+                hours: "giờ",
+                days: "ngày"
+            }
+        };
+
+        let currentLang = localStorage.getItem('flow2api_lang') || 'en';
+        let allTokens = [];
+
+        // Language functions
+        function switchLanguage(lang) {
+            currentLang = lang;
+            localStorage.setItem('flow2api_lang', lang);
+            applyTranslations();
+            renderTokens(); // Re-render with new language
+        }
+
+        function applyTranslations() {
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (translations[currentLang][key]) {
+                    el.textContent = translations[currentLang][key];
+                }
+            });
+            document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+                const key = el.getAttribute('data-i18n-placeholder');
+                if (translations[currentLang][key]) {
+                    el.placeholder = translations[currentLang][key];
+                }
+            });
+            document.querySelectorAll('[data-i18n-title]').forEach(el => {
+                const key = el.getAttribute('data-i18n-title');
+                if (translations[currentLang][key]) {
+                    el.title = translations[currentLang][key];
+                }
+            });
+            document.getElementById('langSwitcher').value = currentLang;
+        }
+
+        function t(key) {
+            return translations[currentLang][key] || key;
+        }
+
+        // Utility functions
+        const $ = (id) => document.getElementById(id);
+        
+        const checkAuth = () => {
+            const token = localStorage.getItem('adminToken');
+            if (!token) {
+                location.href = '/login';
+                return null;
+            }
+            return token;
+        };
+
+        const apiRequest = async (url, opts = {}) => {
+            const token = checkAuth();
+            if (!token) return null;
+            const r = await fetch(url, {
+                ...opts,
+                headers: { ...opts.headers, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }
+            });
+            if (r.status === 401) {
+                localStorage.removeItem('adminToken');
+                location.href = '/login';
+                return null;
+            }
+            return r;
+        };
+
+        const showToast = (m, type = 'info') => {
+            const d = document.createElement('div');
+            const bc = { success: 'bg-green-600', error: 'bg-destructive', info: 'bg-primary' };
+            d.className = `fixed bottom-4 right-4 ${bc[type] || bc.info} text-white px-4 py-2.5 rounded-lg shadow-lg text-sm font-medium z-50 animate-slide-up`;
+            d.textContent = m;
+            document.body.appendChild(d);
+            setTimeout(() => {
+                d.style.opacity = '0';
+                d.style.transition = 'opacity .3s';
+                setTimeout(() => d.parentNode && document.body.removeChild(d), 300);
+            }, 2000);
+        };
+
+        // Stats and Token loading
+        const loadStats = async () => {
+            try {
+                const r = await apiRequest('/api/stats');
+                if (!r) return;
+                const d = await r.json();
+                $('statTotal').textContent = d.total_tokens || 0;
+                $('statActive').textContent = d.active_tokens || 0;
+                $('statImages').textContent = (d.today_images || 0) + '/' + (d.total_images || 0);
+                $('statVideos').textContent = (d.today_videos || 0) + '/' + (d.total_videos || 0);
+                $('statErrors').textContent = (d.today_errors || 0) + '/' + (d.total_errors || 0);
+            } catch (e) {
+                console.error('Failed to load stats:', e);
+            }
+        };
+
+        const loadTokens = async () => {
+            try {
+                const r = await apiRequest('/api/tokens');
+                if (!r) return;
+                allTokens = await r.json();
+                renderTokens();
+            } catch (e) {
+                console.error('Failed to load tokens:', e);
+            }
+        };
+
+        const formatExpiry = (exp) => {
+            if (!exp) return '<span class="text-muted-foreground">-</span>';
+            const d = new Date(exp), now = new Date(), diff = d - now;
+            const dateStr = d.toLocaleDateString('en-US', { year: 'numeric', month: '2-digit', day: '2-digit' });
+            const timeStr = d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
+            const hours = Math.floor(diff / 36e5);
+            if (diff < 0) return `<span class="text-red-600 font-medium" title="${t('expired')}">${t('expired')}</span>`;
+            if (hours < 1) return `<span class="text-red-600 font-medium" title="${dateStr} ${timeStr}">${Math.floor(diff / 6e4)} ${t('minutes')}</span>`;
+            if (hours < 24) return `<span class="text-orange-600 font-medium" title="${dateStr} ${timeStr}">${hours} ${t('hours')}</span>`;
+            const days = Math.floor(diff / 864e5);
+            if (days < 7) return `<span class="text-orange-600" title="${dateStr} ${timeStr}">${days} ${t('days')}</span>`;
+            return `<span class="text-muted-foreground" title="${dateStr} ${timeStr}">${days} ${t('days')}</span>`;
+        };
+
+        const formatAccountType = (tier) => {
+            if (tier === 'PAYGATE_TIER_NOT_PAID') {
+                return `<span class="inline-flex items-center rounded px-2 py-0.5 text-xs bg-gray-100 text-gray-700">${t('normal')}</span>`;
+            }
+            return `<span class="inline-flex items-center rounded px-2 py-0.5 text-xs bg-purple-50 text-purple-700">${t('member')}</span>`;
+        };
+
+        const renderTokens = () => {
+            const tb = $('tokenTableBody');
+            tb.innerHTML = allTokens.map(token => {
+                const imageDisplay = token.image_enabled ? `${token.image_count || 0}` : '-';
+                const videoDisplay = token.video_enabled ? `${token.video_count || 0}` : '-';
+                const creditsDisplay = token.credits !== undefined ? `${token.credits}` : '-';
+                const accountTypeDisplay = formatAccountType(token.user_paygate_tier);
+                const projectDisplay = token.current_project_name || '-';
+                const projectIdDisplay = token.current_project_id ?
+                    (token.current_project_id.length > 5 ?
+                        `<span class="cursor-pointer text-blue-600 hover:text-blue-700" onclick="copyProjectId('${token.current_project_id}')" title="${token.current_project_id}">${token.current_project_id.substring(0, 5)}...</span>` :
+                        `<span class="cursor-pointer text-blue-600 hover:text-blue-700" onclick="copyProjectId('${token.current_project_id}')" title="${token.current_project_id}">${token.current_project_id}</span>`) : '-';
+                const expiryDisplay = formatExpiry(token.at_expires);
+
+                return `<tr>
+                    <td class="py-2.5 px-3">${token.email}</td>
+                    <td class="py-2.5 px-3"><span class="inline-flex items-center rounded px-2 py-0.5 text-xs ${token.is_active ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-gray-700'}">${token.is_active ? t('active') : t('disabled')}</span></td>
+                    <td class="py-2.5 px-3 text-xs">${expiryDisplay}</td>
+                    <td class="py-2.5 px-3"><button onclick="refreshTokenCredits(${token.id})" class="inline-flex items-center gap-1 text-blue-600 hover:text-blue-700 text-sm" title="${t('refresh')}"><span>${creditsDisplay}</span><svg class="h-3 w-3" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 11-6.219-8.56"/><path d="M15 4.5l3.5 3.5L22 4.5"/></svg></button></td>
+                    <td class="py-2.5 px-3">${accountTypeDisplay}</td>
+                    <td class="py-2.5 px-3 text-xs">${projectDisplay}</td>
+                    <td class="py-2.5 px-3 text-xs">${projectIdDisplay}</td>
+                    <td class="py-2.5 px-3">${imageDisplay}</td>
+                    <td class="py-2.5 px-3">${videoDisplay}</td>
+                    <td class="py-2.5 px-3">${token.error_count || 0}</td>
+                    <td class="py-2.5 px-3 text-xs text-muted-foreground">${token.remark || '-'}</td>
+                    <td class="py-2.5 px-3 text-right">
+                        <button onclick="refreshTokenAT(${token.id})" class="inline-flex items-center justify-center rounded-md hover:bg-blue-50 hover:text-blue-700 h-7 px-2 text-xs mr-1" title="${t('update')}">${t('update')}</button>
+                        <button onclick="openEditModal(${token.id})" class="inline-flex items-center justify-center rounded-md hover:bg-green-50 hover:text-green-700 h-7 px-2 text-xs mr-1">${t('edit')}</button>
+                        <button onclick="toggleToken(${token.id},${token.is_active})" class="inline-flex items-center justify-center rounded-md hover:bg-accent h-7 px-2 text-xs mr-1">${token.is_active ? t('disable') : t('enable')}</button>
+                        <button onclick="deleteToken(${token.id})" class="inline-flex items-center justify-center rounded-md hover:bg-destructive/10 hover:text-destructive h-7 px-2 text-xs">${t('delete')}</button>
+                    </td>
+                </tr>`;
+            }).join('');
+        };
+
+        // Token operations
+        const refreshTokens = async () => { await loadTokens(); await loadStats(); };
+        
+        const refreshTokenCredits = async (id) => {
+            try {
+                showToast(t('refreshing'), 'info');
+                const r = await apiRequest(`/api/tokens/${id}/refresh-credits`, { method: 'POST' });
+                if (!r) return;
+                const d = await r.json();
+                if (d.success) {
+                    showToast(`${t('balanceRefreshSuccess')}: ${d.credits}`, 'success');
+                    await refreshTokens();
+                } else {
+                    showToast(t('failed') + ': ' + (d.detail || t('unknownError')), 'error');
+                }
+            } catch (e) {
+                showToast(t('failed') + ': ' + e.message, 'error');
+            }
+        };
+
+        const refreshTokenAT = async (id) => {
+            try {
+                showToast(t('updating'), 'info');
+                const r = await apiRequest(`/api/tokens/${id}/refresh-at`, { method: 'POST' });
+                if (!r) return;
+                const d = await r.json();
+                if (d.success) {
+                    const expiresDate = d.token.at_expires ? new Date(d.token.at_expires) : null;
+                    const expiresStr = expiresDate ? expiresDate.toLocaleString() : t('unknown');
+                    showToast(`${t('atUpdateSuccess')}! ${expiresStr}`, 'success');
+                    await refreshTokens();
+                } else {
+                    showToast(t('failed') + ': ' + (d.detail || t('unknownError')), 'error');
+                }
+            } catch (e) {
+                showToast(t('failed') + ': ' + e.message, 'error');
+            }
+        };
+
+        const toggleToken = async (id, isActive) => {
+            const action = isActive ? 'disable' : 'enable';
+            try {
+                const r = await apiRequest(`/api/tokens/${id}/${action}`, { method: 'POST' });
+                if (!r) return;
+                const d = await r.json();
+                if (d.success) {
+                    await refreshTokens();
+                    showToast(isActive ? t('tokenDisableSuccess') : t('tokenEnableSuccess'), 'success');
+                } else {
+                    showToast(t('failed'), 'error');
+                }
+            } catch (e) {
+                showToast(t('failed') + ': ' + e.message, 'error');
+            }
+        };
+
+        const deleteToken = async (id) => {
+            if (!confirm(t('confirmDeleteToken'))) return;
+            try {
+                const r = await apiRequest(`/api/tokens/${id}`, { method: 'DELETE' });
+                if (!r) return;
+                const d = await r.json();
+                if (d.success) {
+                    await refreshTokens();
+                    showToast(t('tokenDeleteSuccess'), 'success');
+                } else {
+                    showToast(t('failed'), 'error');
+                }
+            } catch (e) {
+                showToast(t('failed') + ': ' + e.message, 'error');
+            }
+        };
+
+        const copyProjectId = async (projectId) => {
+            if (!projectId) { showToast(t('noProjectId'), 'error'); return; }
+            try {
+                await navigator.clipboard.writeText(projectId);
+                showToast(`${t('projectIdCopied')}: ${projectId}`, 'success');
+            } catch (e) {
+                showToast(t('failed') + ': ' + e.message, 'error');
+            }
+        };
+
+        // Modal functions
+        const openAddModal = () => $('addModal').classList.remove('hidden');
+        const closeAddModal = () => {
+            $('addModal').classList.add('hidden');
+            $('addTokenST').value = '';
+            $('addTokenRemark').value = '';
+            $('addTokenProjectId').value = '';
+            $('addTokenProjectName').value = '';
+            $('addTokenImageEnabled').checked = true;
+            $('addTokenVideoEnabled').checked = true;
+            $('addTokenImageConcurrency').value = '-1';
+            $('addTokenVideoConcurrency').value = '-1';
+        };
+
+        const openEditModal = (id) => {
+            const token = allTokens.find(t => t.id === id);
+            if (!token) return showToast(t('tokenNotExist'), 'error');
+            $('editTokenId').value = token.id;
+            $('editTokenST').value = token.st || '';
+            $('editTokenRemark').value = token.remark || '';
+            $('editTokenProjectId').value = token.current_project_id || '';
+            $('editTokenProjectName').value = token.current_project_name || '';
+            $('editTokenImageEnabled').checked = token.image_enabled !== false;
+            $('editTokenVideoEnabled').checked = token.video_enabled !== false;
+            $('editTokenImageConcurrency').value = token.image_concurrency || '-1';
+            $('editTokenVideoConcurrency').value = token.video_concurrency || '-1';
+            $('editModal').classList.remove('hidden');
+        };
+
+        const closeEditModal = () => {
+            $('editModal').classList.add('hidden');
+            $('editTokenId').value = '';
+            $('editTokenST').value = '';
+            $('editTokenRemark').value = '';
+            $('editTokenProjectId').value = '';
+            $('editTokenProjectName').value = '';
+        };
+
+        const openImportModal = () => { $('importModal').classList.remove('hidden'); $('importFile').value = ''; };
+        const closeImportModal = () => { $('importModal').classList.add('hidden'); $('importFile').value = ''; };
+        const closeLogDetailModal = () => $('logDetailModal').classList.add('hidden');
+
+        const submitAddToken = async () => {
+            const st = $('addTokenST').value.trim();
+            const remark = $('addTokenRemark').value.trim();
+            const projectId = $('addTokenProjectId').value.trim();
+            const projectName = $('addTokenProjectName').value.trim();
+            const imageEnabled = $('addTokenImageEnabled').checked;
+            const videoEnabled = $('addTokenVideoEnabled').checked;
+            const imageConcurrency = parseInt($('addTokenImageConcurrency').value) || -1;
+            const videoConcurrency = parseInt($('addTokenVideoConcurrency').value) || -1;
+
+            if (!st) return showToast(t('pleaseEnterSessionToken'), 'error');
+
+            const btn = $('addTokenBtn'), btnText = $('addTokenBtnText'), btnSpinner = $('addTokenBtnSpinner');
+            btn.disabled = true;
+            btnText.textContent = t('adding');
+            btnSpinner.classList.remove('hidden');
+
+            try {
+                const r = await apiRequest('/api/tokens', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        st, remark: remark || null, project_id: projectId || null, project_name: projectName || null,
+                        image_enabled: imageEnabled, video_enabled: videoEnabled,
+                        image_concurrency: imageConcurrency, video_concurrency: videoConcurrency
+                    })
+                });
+                if (!r) { btn.disabled = false; btnText.textContent = t('add'); btnSpinner.classList.add('hidden'); return; }
+                const d = await r.json();
+                if (d.success) {
+                    closeAddModal();
+                    await refreshTokens();
+                    showToast(t('tokenAddSuccess'), 'success');
+                } else {
+                    showToast(t('failed') + ': ' + (d.detail || d.message || t('unknownError')), 'error');
+                }
+            } catch (e) {
+                showToast(t('failed') + ': ' + e.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btnText.textContent = t('add');
+                btnSpinner.classList.add('hidden');
+            }
+        };
+
+        const submitEditToken = async () => {
+            const id = parseInt($('editTokenId').value);
+            const st = $('editTokenST').value.trim();
+            const remark = $('editTokenRemark').value.trim();
+            const projectId = $('editTokenProjectId').value.trim();
+            const projectName = $('editTokenProjectName').value.trim();
+            const imageEnabled = $('editTokenImageEnabled').checked;
+            const videoEnabled = $('editTokenVideoEnabled').checked;
+            const imageConcurrency = parseInt($('editTokenImageConcurrency').value) || null;
+            const videoConcurrency = parseInt($('editTokenVideoConcurrency').value) || null;
+
+            if (!id) return showToast('Token ID invalid', 'error');
+            if (!st) return showToast(t('pleaseEnterSessionToken'), 'error');
+
+            const btn = $('editTokenBtn'), btnText = $('editTokenBtnText'), btnSpinner = $('editTokenBtnSpinner');
+            btn.disabled = true;
+            btnText.textContent = t('saving');
+            btnSpinner.classList.remove('hidden');
+
+            try {
+                const r = await apiRequest(`/api/tokens/${id}`, {
+                    method: 'PUT',
+                    body: JSON.stringify({
+                        st, remark: remark || null, project_id: projectId || null, project_name: projectName || null,
+                        image_enabled: imageEnabled, video_enabled: videoEnabled,
+                        image_concurrency: imageConcurrency, video_concurrency: videoConcurrency
+                    })
+                });
+                if (!r) { btn.disabled = false; btnText.textContent = t('save'); btnSpinner.classList.add('hidden'); return; }
+                const d = await r.json();
+                if (d.success) {
+                    closeEditModal();
+                    await refreshTokens();
+                    showToast(t('tokenUpdateSuccess'), 'success');
+                } else {
+                    showToast(t('failed') + ': ' + (d.detail || d.message || t('unknownError')), 'error');
+                }
+            } catch (e) {
+                showToast(t('failed') + ': ' + e.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btnText.textContent = t('save');
+                btnSpinner.classList.add('hidden');
+            }
+        };
+
+        // Import/Export
+        const exportTokens = () => {
+            if (allTokens.length === 0) { showToast(t('noTokensToExport'), 'error'); return; }
+            const exportData = allTokens.map(t => ({
+                email: t.email, access_token: t.token, session_token: t.st || null, is_active: t.is_active,
+                image_enabled: t.image_enabled !== false, video_enabled: t.video_enabled !== false,
+                image_concurrency: t.image_concurrency || -1, video_concurrency: t.video_concurrency || -1
+            }));
+            const dataStr = JSON.stringify(exportData, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(dataBlob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `tokens_${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            showToast(`${t('exportSuccess')} ${allTokens.length} tokens`, 'success');
+        };
+
+        const submitImportTokens = async () => {
+            const fileInput = $('importFile');
+            if (!fileInput.files || fileInput.files.length === 0) { showToast(t('pleaseSelectFile'), 'error'); return; }
+            const file = fileInput.files[0];
+            if (!file.name.endsWith('.json')) { showToast(t('pleaseSelectJsonFile'), 'error'); return; }
+            try {
+                const fileContent = await file.text();
+                const importData = JSON.parse(fileContent);
+                if (!Array.isArray(importData)) { showToast(t('jsonFormatError'), 'error'); return; }
+                if (importData.length === 0) { showToast(t('jsonFileEmpty'), 'error'); return; }
+
+                const btn = $('importBtn'), btnText = $('importBtnText'), btnSpinner = $('importBtnSpinner');
+                btn.disabled = true;
+                btnText.textContent = t('importing');
+                btnSpinner.classList.remove('hidden');
+
+                try {
+                    const r = await apiRequest('/api/tokens/import', { method: 'POST', body: JSON.stringify({ tokens: importData }) });
+                    if (!r) { btn.disabled = false; btnText.textContent = t('import'); btnSpinner.classList.add('hidden'); return; }
+                    const d = await r.json();
+                    if (d.success) {
+                        closeImportModal();
+                        await refreshTokens();
+                        showToast(`${t('importSuccess')}! Added: ${d.added || 0}, Updated: ${d.updated || 0}`, 'success');
+                    } else {
+                        showToast(t('failed') + ': ' + (d.detail || d.message || t('unknownError')), 'error');
+                    }
+                } catch (e) {
+                    showToast(t('failed') + ': ' + e.message, 'error');
+                } finally {
+                    btn.disabled = false;
+                    btnText.textContent = t('import');
+                    btnSpinner.classList.add('hidden');
+                }
+            } catch (e) {
+                showToast(t('failed') + ': ' + e.message, 'error');
+            }
+        };
+
+        // Settings functions
+        const loadAdminConfig = async () => {
+            try {
+                const r = await apiRequest('/api/admin/config');
+                if (!r) return;
+                const d = await r.json();
+                $('cfgErrorBan').value = d.error_ban_threshold || 3;
+                $('cfgAdminUsername').value = d.admin_username || 'admin';
+                $('cfgCurrentAPIKey').value = d.api_key || '';
+                $('cfgDebugEnabled').checked = d.debug_enabled || false;
+            } catch (e) {
+                console.error('Failed to load config:', e);
+            }
+        };
+
+        const saveAdminConfig = async () => {
+            try {
+                const r = await apiRequest('/api/admin/config', {
+                    method: 'POST',
+                    body: JSON.stringify({ error_ban_threshold: parseInt($('cfgErrorBan').value) || 3 })
+                });
+                if (!r) return;
+                const d = await r.json();
+                d.success ? showToast(t('configSaveSuccess'), 'success') : showToast(t('failed'), 'error');
+            } catch (e) {
+                showToast(t('failed') + ': ' + e.message, 'error');
+            }
+        };
+
+        const updateAdminPassword = async () => {
+            const username = $('cfgAdminUsername').value.trim();
+            const oldPwd = $('cfgOldPassword').value.trim();
+            const newPwd = $('cfgNewPassword').value.trim();
+            if (!oldPwd || !newPwd) return showToast(t('pleaseEnterOldAndNewPassword'), 'error');
+            if (newPwd.length < 4) return showToast(t('newPasswordMinLength'), 'error');
+            try {
+                const r = await apiRequest('/api/admin/password', {
+                    method: 'POST',
+                    body: JSON.stringify({ username: username || undefined, old_password: oldPwd, new_password: newPwd })
+                });
+                if (!r) return;
+                const d = await r.json();
+                if (d.success) {
+                    showToast(t('passwordChangeSuccess'), 'success');
+                    setTimeout(() => { localStorage.removeItem('adminToken'); location.href = '/login'; }, 2000);
+                } else {
+                    showToast(t('failed') + ': ' + (d.detail || t('unknownError')), 'error');
+                }
+            } catch (e) {
+                showToast(t('failed') + ': ' + e.message, 'error');
+            }
+        };
+
+        const updateAPIKey = async () => {
+            const newKey = $('cfgNewAPIKey').value.trim();
+            if (!newKey) return showToast(t('pleaseEnterNewApiKey'), 'error');
+            if (newKey.length < 6) return showToast(t('apiKeyMinLength'), 'error');
+            if (!confirm(t('confirmUpdateApiKey'))) return;
+            try {
+                const r = await apiRequest('/api/admin/apikey', { method: 'POST', body: JSON.stringify({ new_api_key: newKey }) });
+                if (!r) return;
+                const d = await r.json();
+                if (d.success) {
+                    showToast(t('apiKeyUpdateSuccess'), 'success');
+                    $('cfgCurrentAPIKey').value = newKey;
+                    $('cfgNewAPIKey').value = '';
+                } else {
+                    showToast(t('failed') + ': ' + (d.detail || t('unknownError')), 'error');
+                }
+            } catch (e) {
+                showToast(t('failed') + ': ' + e.message, 'error');
+            }
+        };
+
+        const toggleDebugMode = async () => {
+            const enabled = $('cfgDebugEnabled').checked;
+            try {
+                const r = await apiRequest('/api/admin/debug', { method: 'POST', body: JSON.stringify({ enabled }) });
+                if (!r) return;
+                const d = await r.json();
+                if (d.success) {
+                    showToast(enabled ? t('debugModeEnabled') : t('debugModeDisabled'), 'success');
+                } else {
+                    showToast(t('failed') + ': ' + (d.detail || t('unknownError')), 'error');
+                    $('cfgDebugEnabled').checked = !enabled;
+                }
+            } catch (e) {
+                showToast(t('failed') + ': ' + e.message, 'error');
+                $('cfgDebugEnabled').checked = !enabled;
+            }
+        };
+
+        const loadProxyConfig = async () => {
+            try {
+                const r = await apiRequest('/api/proxy/config');
+                if (!r) return;
+                const d = await r.json();
+                $('cfgProxyEnabled').checked = d.proxy_enabled || false;
+                $('cfgProxyUrl').value = d.proxy_url || '';
+            } catch (e) {
+                console.error('Failed to load proxy config:', e);
+            }
+        };
+
+        const saveProxyConfig = async () => {
+            try {
+                const r = await apiRequest('/api/proxy/config', {
+                    method: 'POST',
+                    body: JSON.stringify({ proxy_enabled: $('cfgProxyEnabled').checked, proxy_url: $('cfgProxyUrl').value.trim() })
+                });
+                if (!r) return;
+                const d = await r.json();
+                d.success ? showToast(t('configSaveSuccess'), 'success') : showToast(t('failed'), 'error');
+            } catch (e) {
+                showToast(t('failed') + ': ' + e.message, 'error');
+            }
+        };
+
+        const toggleCacheOptions = () => {
+            const enabled = $('cfgCacheEnabled').checked;
+            $('cacheOptions').style.display = enabled ? 'block' : 'none';
+        };
+
+        const loadCacheConfig = async () => {
+            try {
+                const r = await apiRequest('/api/cache/config');
+                if (!r) return;
+                const d = await r.json();
+                if (d.success && d.config) {
+                    $('cfgCacheEnabled').checked = d.config.enabled !== false;
+                    $('cfgCacheTimeout').value = d.config.timeout || 7200;
+                    $('cfgCacheBaseUrl').value = d.config.base_url || '';
+                    if (d.config.effective_base_url) {
+                        $('cacheEffectiveUrlValue').textContent = d.config.effective_base_url;
+                        $('cacheEffectiveUrl').classList.remove('hidden');
+                    } else {
+                        $('cacheEffectiveUrl').classList.add('hidden');
+                    }
+                    toggleCacheOptions();
+                }
+            } catch (e) {
+                console.error('Failed to load cache config:', e);
+            }
+        };
+
+        const saveCacheConfig = async () => {
+            const enabled = $('cfgCacheEnabled').checked;
+            const timeout = parseInt($('cfgCacheTimeout').value) || 7200;
+            const baseUrl = $('cfgCacheBaseUrl').value.trim();
+            if (timeout < 60 || timeout > 86400) return showToast(t('cacheTimeoutRange'), 'error');
+            if (baseUrl && !baseUrl.startsWith('http://') && !baseUrl.startsWith('https://')) return showToast(t('domainMustStartWithHttp'), 'error');
+            try {
+                await apiRequest('/api/cache/enabled', { method: 'POST', body: JSON.stringify({ enabled }) });
+                await apiRequest('/api/cache/config', { method: 'POST', body: JSON.stringify({ timeout }) });
+                const r = await apiRequest('/api/cache/base-url', { method: 'POST', body: JSON.stringify({ base_url: baseUrl }) });
+                if (r) {
+                    const d = await r.json();
+                    if (d.success) {
+                        showToast(t('configSaveSuccess'), 'success');
+                        await loadCacheConfig();
+                    }
+                }
+            } catch (e) {
+                showToast(t('failed') + ': ' + e.message, 'error');
+            }
+        };
+
+        const loadGenerationTimeout = async () => {
+            try {
+                const r = await apiRequest('/api/generation/timeout');
+                if (!r) return;
+                const d = await r.json();
+                if (d.success && d.config) {
+                    $('cfgImageTimeout').value = d.config.image_timeout || 300;
+                    $('cfgVideoTimeout').value = d.config.video_timeout || 1500;
+                }
+            } catch (e) {
+                console.error('Failed to load timeout config:', e);
+            }
+        };
+
+        const saveGenerationTimeout = async () => {
+            const imageTimeout = parseInt($('cfgImageTimeout').value) || 300;
+            const videoTimeout = parseInt($('cfgVideoTimeout').value) || 1500;
+            try {
+                const r = await apiRequest('/api/generation/timeout', {
+                    method: 'POST',
+                    body: JSON.stringify({ image_timeout: imageTimeout, video_timeout: videoTimeout })
+                });
+                if (!r) return;
+                const d = await r.json();
+                if (d.success) {
+                    showToast(t('configSaveSuccess'), 'success');
+                    await loadGenerationTimeout();
+                }
+            } catch (e) {
+                showToast(t('failed') + ': ' + e.message, 'error');
+            }
+        };
+
+        const toggleCaptchaOptions = () => {
+            const method = $('cfgCaptchaMethod').value;
+            $('yescaptchaOptions').style.display = method === 'yescaptcha' ? 'block' : 'none';
+            $('browserCaptchaOptions').classList.toggle('hidden', method !== 'browser');
+        };
+
+        const toggleBrowserProxyInput = () => {
+            const enabled = $('cfgBrowserProxyEnabled').checked;
+            $('browserProxyUrlInput').classList.toggle('hidden', !enabled);
+        };
+
+        const loadCaptchaConfig = async () => {
+            try {
+                const r = await apiRequest('/api/captcha/config');
+                if (!r) return;
+                const d = await r.json();
+                $('cfgCaptchaMethod').value = d.captcha_method || 'yescaptcha';
+                $('cfgYescaptchaApiKey').value = d.yescaptcha_api_key || '';
+                $('cfgYescaptchaBaseUrl').value = d.yescaptcha_base_url || 'https://api.yescaptcha.com';
+                $('cfgBrowserProxyEnabled').checked = d.browser_proxy_enabled || false;
+                $('cfgBrowserProxyUrl').value = d.browser_proxy_url || '';
+                toggleCaptchaOptions();
+                toggleBrowserProxyInput();
+            } catch (e) {
+                console.error('Failed to load captcha config:', e);
+            }
+        };
+
+        const saveCaptchaConfig = async () => {
+            const method = $('cfgCaptchaMethod').value;
+            const apiKey = $('cfgYescaptchaApiKey').value.trim();
+            const baseUrl = $('cfgYescaptchaBaseUrl').value.trim();
+            const browserProxyEnabled = $('cfgBrowserProxyEnabled').checked;
+            const browserProxyUrl = $('cfgBrowserProxyUrl').value.trim();
+            try {
+                const r = await apiRequest('/api/captcha/config', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        captcha_method: method, yescaptcha_api_key: apiKey, yescaptcha_base_url: baseUrl,
+                        browser_proxy_enabled: browserProxyEnabled, browser_proxy_url: browserProxyUrl
+                    })
+                });
+                if (!r) return;
+                const d = await r.json();
+                if (d.success) {
+                    showToast(t('configSaveSuccess'), 'success');
+                    await loadCaptchaConfig();
+                } else {
+                    showToast(d.message || t('failed'), 'error');
+                }
+            } catch (e) {
+                showToast(t('failed') + ': ' + e.message, 'error');
+            }
+        };
+
+        const loadPluginConfig = async () => {
+            try {
+                const r = await apiRequest('/api/plugin/config');
+                if (!r) return;
+                const d = await r.json();
+                if (d.success && d.config) {
+                    $('cfgPluginConnectionUrl').value = d.config.connection_url || '';
+                    $('cfgPluginConnectionToken').value = d.config.connection_token || '';
+                    $('cfgAutoEnableOnUpdate').checked = d.config.auto_enable_on_update || false;
+                }
+            } catch (e) {
+                console.error('Failed to load plugin config:', e);
+            }
+        };
+
+        const savePluginConfig = async () => {
+            const token = $('cfgPluginConnectionToken').value.trim();
+            const autoEnable = $('cfgAutoEnableOnUpdate').checked;
+            try {
+                const r = await apiRequest('/api/plugin/config', {
+                    method: 'POST',
+                    body: JSON.stringify({ connection_token: token, auto_enable_on_update: autoEnable })
+                });
+                if (!r) return;
+                const d = await r.json();
+                if (d.success) {
+                    showToast(t('configSaveSuccess'), 'success');
+                    await loadPluginConfig();
+                } else {
+                    showToast(d.message || t('failed'), 'error');
+                }
+            } catch (e) {
+                showToast(t('failed') + ': ' + e.message, 'error');
+            }
+        };
+
+        const copyConnectionUrl = () => {
+            const url = $('cfgPluginConnectionUrl').value;
+            if (!url) { showToast(t('connectionUrlEmpty'), 'error'); return; }
+            navigator.clipboard.writeText(url).then(() => showToast(t('connectionUrlCopied'), 'success')).catch(() => showToast(t('failed'), 'error'));
+        };
+
+        const copyConnectionToken = () => {
+            const token = $('cfgPluginConnectionToken').value;
+            if (!token) { showToast(t('connectionTokenEmpty'), 'error'); return; }
+            navigator.clipboard.writeText(token).then(() => showToast(t('connectionTokenCopied'), 'success')).catch(() => showToast(t('failed'), 'error'));
+        };
+
+        const toggleATAutoRefresh = async () => {
+            const enabled = $('atAutoRefreshToggle').checked;
+            try {
+                const r = await apiRequest('/api/token-refresh/enabled', { method: 'POST', body: JSON.stringify({ enabled }) });
+                if (!r) { $('atAutoRefreshToggle').checked = !enabled; return; }
+                const d = await r.json();
+                if (d.success) {
+                    showToast(enabled ? t('atAutoRefreshEnabled') : t('atAutoRefreshDisabled'), 'success');
+                } else {
+                    showToast(t('failed') + ': ' + (d.detail || t('unknownError')), 'error');
+                    $('atAutoRefreshToggle').checked = !enabled;
+                }
+            } catch (e) {
+                showToast(t('failed') + ': ' + e.message, 'error');
+                $('atAutoRefreshToggle').checked = !enabled;
+            }
+        };
+
+        const loadATAutoRefreshConfig = async () => {
+            try {
+                const r = await apiRequest('/api/token-refresh/config');
+                if (!r) return;
+                const d = await r.json();
+                if (d.success && d.config) {
+                    $('atAutoRefreshToggle').checked = d.config.at_auto_refresh_enabled || false;
+                }
+            } catch (e) {
+                console.error('Failed to load AT auto refresh config:', e);
+            }
+        };
+
+        // Logs functions
+        const loadLogs = async () => {
+            try {
+                const r = await apiRequest('/api/logs?limit=100');
+                if (!r) return;
+                const logs = await r.json();
+                window.allLogs = logs;
+                const tb = $('logsTableBody');
+                tb.innerHTML = logs.map(l => `<tr>
+                    <td class="py-2.5 px-3">${l.operation}</td>
+                    <td class="py-2.5 px-3"><span class="text-xs ${l.token_email ? 'text-blue-600' : 'text-muted-foreground'}">${l.token_email || t('unknown')}</span></td>
+                    <td class="py-2.5 px-3"><span class="inline-flex items-center rounded px-2 py-0.5 text-xs ${l.status_code === 200 ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}">${l.status_code}</span></td>
+                    <td class="py-2.5 px-3">${l.duration.toFixed(2)}</td>
+                    <td class="py-2.5 px-3 text-xs text-muted-foreground">${l.created_at ? new Date(l.created_at).toLocaleString() : '-'}</td>
+                    <td class="py-2.5 px-3"><button onclick="showLogDetail(${l.id})" class="inline-flex items-center justify-center rounded-md hover:bg-blue-50 hover:text-blue-700 h-7 px-2 text-xs">${t('view')}</button></td>
+                </tr>`).join('');
+            } catch (e) {
+                console.error('Failed to load logs:', e);
+            }
+        };
+
+        const refreshLogs = async () => { await loadLogs(); };
+
+        const clearAllLogs = async () => {
+            if (!confirm(t('confirmClearLogs'))) return;
+            try {
+                const r = await apiRequest('/api/logs', { method: 'DELETE' });
+                if (!r) return;
+                const d = await r.json();
+                if (d.success) {
+                    showToast(t('logsClearSuccess'), 'success');
+                    await loadLogs();
+                } else {
+                    showToast(t('failed') + ': ' + (d.message || t('unknownError')), 'error');
+                }
+            } catch (e) {
+                showToast(t('failed') + ': ' + e.message, 'error');
+            }
+        };
+
+        const showLogDetail = (logId) => {
+            const log = window.allLogs.find(l => l.id === logId);
+            if (!log) { showToast(t('tokenNotExist'), 'error'); return; }
+            const content = $('logDetailContent');
+            let detailHtml = '';
+            if (log.status_code === 200) {
+                try {
+                    const responseBody = log.response_body ? JSON.parse(log.response_body) : null;
+                    if (responseBody) {
+                        if (responseBody.url) {
+                            detailHtml += `<div class="space-y-2"><h4 class="font-medium text-sm">${t('generatedResult')}</h4><div class="rounded-md border border-border p-3 bg-muted/30"><p class="text-sm mb-2"><span class="font-medium">${t('fileUrl')}:</span></p><a href="${responseBody.url}" target="_blank" class="text-blue-600 hover:underline text-xs break-all">${responseBody.url}</a></div></div>`;
+                        } else if (responseBody.data && responseBody.data.length > 0 && responseBody.data[0].url) {
+                            detailHtml += `<div class="space-y-2"><h4 class="font-medium text-sm">${t('generatedResult')}</h4><div class="rounded-md border border-border p-3 bg-muted/30"><p class="text-sm mb-2"><span class="font-medium">${t('fileUrl')}:</span></p><a href="${responseBody.data[0].url}" target="_blank" class="text-blue-600 hover:underline text-xs break-all">${responseBody.data[0].url}</a></div></div>`;
+                        } else {
+                            detailHtml += `<div class="space-y-2"><h4 class="font-medium text-sm">${t('responseData')}</h4><pre class="rounded-md border border-border p-3 bg-muted/30 text-xs overflow-x-auto">${JSON.stringify(responseBody, null, 2)}</pre></div>`;
+                        }
+                    } else {
+                        detailHtml += `<div class="space-y-2"><h4 class="font-medium text-sm">${t('responseData')}</h4><p class="text-sm text-muted-foreground">${t('noResponseData')}</p></div>`;
+                    }
+                } catch (e) {
+                    detailHtml += `<div class="space-y-2"><h4 class="font-medium text-sm">${t('responseData')}</h4><pre class="rounded-md border border-border p-3 bg-muted/30 text-xs overflow-x-auto">${log.response_body || '-'}</pre></div>`;
+                }
+            } else {
+                try {
+                    const responseBody = log.response_body ? JSON.parse(log.response_body) : null;
+                    if (responseBody && responseBody.error) {
+                        detailHtml += `<div class="space-y-2"><h4 class="font-medium text-sm text-red-600">${t('errorReason')}</h4><div class="rounded-md border border-red-200 p-3 bg-red-50"><p class="text-sm text-red-700">${responseBody.error.message || responseBody.error || t('unknownError')}</p></div></div>`;
+                    } else if (log.response_body && log.response_body !== '{}') {
+                        detailHtml += `<div class="space-y-2"><h4 class="font-medium text-sm text-red-600">${t('errorInfo')}</h4><pre class="rounded-md border border-red-200 p-3 bg-red-50 text-xs overflow-x-auto">${log.response_body}</pre></div>`;
+                    }
+                } catch (e) {
+                    if (log.response_body && log.response_body !== '{}') {
+                        detailHtml += `<div class="space-y-2"><h4 class="font-medium text-sm text-red-600">${t('errorInfo')}</h4><pre class="rounded-md border border-red-200 p-3 bg-red-50 text-xs overflow-x-auto">${log.response_body}</pre></div>`;
+                    }
+                }
+            }
+            detailHtml += `<div class="space-y-2 pt-4 border-t border-border"><h4 class="font-medium text-sm">${t('basicInfo')}</h4><div class="grid grid-cols-2 gap-2 text-sm"><div><span class="text-muted-foreground">${t('operation')}:</span> ${log.operation}</div><div><span class="text-muted-foreground">${t('statusCode')}:</span> <span class="inline-flex items-center rounded px-2 py-0.5 text-xs ${log.status_code === 200 ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}">${log.status_code}</span></div><div><span class="text-muted-foreground">${t('duration')}:</span> ${log.duration.toFixed(2)}s</div><div><span class="text-muted-foreground">${t('time')}:</span> ${log.created_at ? new Date(log.created_at).toLocaleString() : '-'}</div></div></div>`;
+            content.innerHTML = detailHtml;
+            $('logDetailModal').classList.remove('hidden');
+        };
+
+        // Navigation
+        const logout = () => {
+            if (!confirm('Confirm logout?')) return;
+            localStorage.removeItem('adminToken');
+            location.href = '/login';
+        };
+
+        const switchTab = (tab) => {
+            const cap = n => n.charAt(0).toUpperCase() + n.slice(1);
+            ['tokens', 'settings', 'logs'].forEach(n => {
+                const active = n === tab;
+                $(`panel${cap(n)}`).classList.toggle('hidden', !active);
+                $(`tab${cap(n)}`).classList.toggle('border-primary', active);
+                $(`tab${cap(n)}`).classList.toggle('text-primary', active);
+                $(`tab${cap(n)}`).classList.toggle('border-transparent', !active);
+                $(`tab${cap(n)}`).classList.toggle('text-muted-foreground', !active);
+            });
+            if (tab === 'settings') {
+                loadAdminConfig();
+                loadProxyConfig();
+                loadCacheConfig();
+                loadGenerationTimeout();
+                loadCaptchaConfig();
+                loadPluginConfig();
+                loadATAutoRefreshConfig();
+            } else if (tab === 'logs') {
+                loadLogs();
+            }
+        };
+
+        // Initialize
+        window.addEventListener('DOMContentLoaded', () => {
+            checkAuth();
+            applyTranslations();
+            refreshTokens();
+            loadATAutoRefreshConfig();
+        });
+    </script>
+</body>
+</html>
